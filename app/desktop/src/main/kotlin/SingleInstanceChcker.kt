@@ -17,6 +17,7 @@ import com.sun.jna.platform.win32.WinError
 import com.sun.jna.platform.win32.WinNT
 import com.sun.jna.platform.win32.WinUser.SW_RESTORE
 import com.sun.jna.platform.win32.WinUser.SW_SHOW
+import me.him188.ani.app.platform.AniBuildConfigDesktop
 import me.him188.ani.utils.logging.error
 import me.him188.ani.utils.logging.logger
 import me.him188.ani.utils.platform.Platform
@@ -41,20 +42,21 @@ data object NoOpSingleInstanceChecker : SingleInstanceChecker {
     }
 }
 
-private const val WINDOW_NAME = "Ani"
+// 实例锁、唤醒窗口和数据目录使用同一标识，避免调试版抢占正式版或打开同一份数据库。
+internal val desktopAppName = if (AniBuildConfigDesktop.isDebug) "Ani-debug" else "Ani"
 
 data object WindowsSingleInstanceChecker : SingleInstanceChecker {
     private val logger = logger<WindowsSingleInstanceChecker>()
 
     private var hMutex: WinNT.HANDLE? = null
-    private const val MUTEX_NAME = "AniAppSingleInstanceMutex"
+    private val mutexName = "${desktopAppName}AppSingleInstanceMutex"
 
     override fun ensureSingleInstance() {
         try {
             val kernel32 = Kernel32.INSTANCE
 
             // Create a named mutex
-            hMutex = kernel32.CreateMutex(null, true, MUTEX_NAME)
+            hMutex = kernel32.CreateMutex(null, true, mutexName)
 
             val lastError = kernel32.GetLastError()
             if (hMutex == null || hMutex == WinBase.INVALID_HANDLE_VALUE) {
@@ -63,7 +65,7 @@ data object WindowsSingleInstanceChecker : SingleInstanceChecker {
                 // Mutex already exists, another instance is running
                 logger.warn("Another instance is already running.")
                 kernel32.CloseHandle(hMutex)
-                kotlin.runCatching { showWindowByName(WINDOW_NAME) }
+                kotlin.runCatching { showWindowByName(desktopAppName) }
                     .onFailure {
                         logger.error(it) { "Failed to bring window to front" }
                     }
@@ -78,7 +80,7 @@ data object WindowsSingleInstanceChecker : SingleInstanceChecker {
                 },
             )
 
-            logger.info("Application is running with mutex to prevent double instances: $MUTEX_NAME")
+            logger.info("Application is running with mutex to prevent double instances: $mutexName")
         } catch (e: Throwable) {
             logger.error(e) { "Failed to check single instance, ignoring and continuing" }
         }
