@@ -4,7 +4,24 @@ permissions:
   contents: read
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      base: ${{ steps.upstream.outputs.base }}
+    steps:
+      - id: upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api repos/open-ani/animeko/releases/latest --jq .tag_name)
+          if [[ ! $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Expected upstream release tag vMAJOR.MINOR.PATCH"
+            exit 1
+          fi
+          echo "base=${tag#v}" >> "$GITHUB_OUTPUT"
+
   desktop:
+    needs: version
     strategy:
       fail-fast: false
       matrix:
@@ -16,7 +33,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 100
     env:
-      CI_TAG: v6.4.0-local.${{ github.run_number }}
+      CI_TAG: v${{ needs.version.outputs.base }}-local.${{ github.run_number }}
       GRADLE_OPTS: -Dfile.encoding=UTF-8
     steps:
       - uses: actions/checkout@v4
@@ -57,7 +74,7 @@ jobs:
         shell: bash
         run: |
           ./gradlew --no-scan --max-workers=3 '-Dorg.gradle.jvmargs=-Xmx5g' \
-            "-Pversion.name=${CI_TAG#v}" -Ppackage.version=6.4.0 \
+            "-Pversion.name=${CI_TAG#v}" "-Ppackage.version=${{ needs.version.outputs.base }}" \
             ${{ runner.os == 'Windows' && ':ci-helper:zipDesktopDistribution' || ':app:desktop:packageReleaseDistributionForCurrentOS' }}
       - uses: actions/upload-artifact@v4
         with:
