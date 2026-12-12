@@ -13,8 +13,6 @@ jobs:
             platform: windows-x64
           - runner: macos-15
             platform: osx-aarch64
-          - runner: macos-15-intel
-            platform: osx-x64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 100
     env:
