@@ -199,6 +199,9 @@ fun SearchPage(
                                     layoutKind != SearchResultLayoutKind.PREVIEW
 
                         if (didSwitchLayout) {
+                            // 展开详情会同时改变卡片和列数。让下一次测量定位，避免滚动动画按旧列数预取。
+                            // 网格在结果前还有筛选行和摘要行。
+                            gridState.requestScrollToItem(index + 2)
                             layoutKind = SearchResultLayoutKind.PREVIEW
                         }
                         isSearchBarExpanded = false
@@ -211,12 +214,7 @@ fun SearchPage(
                         )
 
                         coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                            val shouldAnimateScroll = didSwitchLayout &&
-                                    navigator.currentDestination?.pane != ListDetailPaneScaffoldRole.Detail
                             navigator.navigateTo(ListDetailPaneScaffoldRole.Detail)
-                            if (shouldAnimateScroll) {
-                                gridState.animateScrollToItem(index)
-                            }
                         }
                     },
                     onPlay = {
