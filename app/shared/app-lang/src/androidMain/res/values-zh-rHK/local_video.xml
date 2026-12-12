@@ -1,0 +1,22 @@
+<resources>
+    <string name="local_video_title">配對本機集數</string>
+    <string name="local_video_drop">放開以配對這部動畫的本機集數</string>
+    <string name="local_video_folder">選擇資料夾</string>
+    <string name="local_video_count">已配對 %1$d / %2$d 集</string>
+    <string name="local_video_manage">管理</string>
+    <string name="local_video_link">關聯資料夾</string>
+    <string name="local_video_suggest">在同一資料夾找到 %1$d 集，切換集數時優先播放本機檔案？</string>
+    <string name="local_video_undo">復原關聯</string>
+    <string name="local_video_save_error">無法儲存關聯，請檢查儲存權限和剩餘空間。</string>
+    <string name="local_video_align">檔案 %1$d 對應第 %2$d 集，依此調整整季</string>
+    <string name="local_video_apply">使用已配對的檔案</string>
+    <string name="local_video_auto">僅本集使用自動配對</string>
+    <string name="local_video_choose">指定檔案</string>
+    <string name="local_video_conflict">找到 %1$d 個檔案，請選擇</string>
+    <string name="local_video_empty">找不到可讀取的影片，請檢查目錄或重新選擇資料夾。</string>
+    <string name="local_video_hint">僅在此裝置優先播放本機檔案。集數不對時，指定一集即可校準整季。</string>
+    <string name="local_video_missing">未配對到本機檔案</string>
+    <string name="local_video_rescan">重新掃描</string>
+    <string name="local_video_reset">重設手動配對</string>
+    <string name="local_video_unlink">解除關聯</string>
+</resources>

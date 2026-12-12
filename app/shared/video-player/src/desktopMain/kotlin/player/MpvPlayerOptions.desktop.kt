@@ -93,13 +93,13 @@ actual fun MediampPlayer.installMpvExtraSubtitles(scope: CoroutineScope) {
                 val ok = try {
                     handle.command(*args.toTypedArray())
                 } catch (e: Throwable) {
-                    logger.error(e) { "Failed to add external subtitle to mpv: ${subtitle.uri}" }
-                    false
+                    logger.error { "Failed to add external subtitle to mpv: ${e::class.simpleName}" }
+                    continue
                 }
                 if (ok) {
-                    logger.info { "Added external subtitle to mpv: ${subtitle.uri}" }
+                    logger.info { "Added external subtitle to mpv" }
                 } else {
-                    logger.warn { "Failed to add external subtitle to mpv: ${subtitle.uri}" }
+                    logger.warn { "Failed to add external subtitle to mpv" }
                 }
             }
         }

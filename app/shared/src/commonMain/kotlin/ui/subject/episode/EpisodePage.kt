@@ -121,7 +121,6 @@ import me.him188.ani.app.ui.foundation.LocalIsPreviewing
 import me.him188.ani.app.ui.foundation.LocalPlatform
 import me.him188.ani.app.ui.foundation.LocalSubjectAppearanceSettings
 import me.him188.ani.app.ui.foundation.ProvideCompositionLocalsForPreview
-import me.him188.ani.app.ui.foundation.WindowDropHandlerEffect
 import me.him188.ani.app.ui.foundation.animation.AniAnimatedVisibility
 import me.him188.ani.app.ui.foundation.effects.DarkStatusBarAppearance
 import me.him188.ani.app.ui.foundation.effects.OnLifecycleEvent
@@ -228,11 +227,13 @@ fun EpisodeScreen(
             Scaffold(
                 contentWindowInsets = WindowInsets(0.dp),
             ) {
-                EpisodeScreenContent(
-                    viewModel,
-                    Modifier,
-                    windowInsets = windowInsets,
-                )
+                LocalVideoHost(viewModel) {
+                    EpisodeScreenContent(
+                        viewModel,
+                        Modifier,
+                        windowInsets = windowInsets,
+                    )
+                }
             }
         }
     }
@@ -303,9 +304,6 @@ private fun EpisodeScreenContent(
     DisplayModeEffect(vm.videoScaffoldConfig)
 
     VideoNotifEffect(vm)
-
-    // 将本地视频文件拖入窗口, 即在当前剧集播放该文件
-    WindowDropHandlerEffect(rememberEpisodeVideoDropHandler { vm.playDroppedFile(it) })
 
     DarkStatusBarAppearance()
 

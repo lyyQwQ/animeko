@@ -11,8 +11,6 @@ package me.him188.ani.app.ui.subject.episode
 
 import kotlinx.io.files.Path
 import me.him188.ani.app.ui.foundation.DragAndDropContent
-import me.him188.ani.utils.io.SystemPath
-import me.him188.ani.utils.io.inSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -21,7 +19,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class EpisodeVideoDropHandlerTest {
-    private val played = mutableListOf<SystemPath>()
+    private val played = mutableListOf<Path>()
     private val handler = EpisodeVideoDropHandler { played += it }
 
     private fun files(vararg names: String) = DragAndDropContent.FileList(names.map { Path("/videos/$it") })
@@ -38,9 +36,23 @@ class EpisodeVideoDropHandlerTest {
     }
 
     @Test
-    fun `plays the first video file on drop`() {
+    fun `passes every video but not its sidecars to matching`() {
         assertTrue(handler.onDrop(files("episode-01.ass", "episode-01.mkv", "episode-02.mkv")))
-        assertEquals(listOf(Path("/videos/episode-01.mkv").inSystem), played)
+        assertEquals(listOf(Path("/videos/episode-01.mkv"), Path("/videos/episode-02.mkv")), played)
+    }
+
+    @Test
+    fun `takes a directory without a video extension`() {
+        val directory = DragAndDropContent.FileList(listOf(Path(".")))
+        assertNotNull(handler.onDragStarted(directory))
+        assertTrue(handler.onDrop(directory))
+        assertEquals(directory.files, played)
+    }
+
+    @Test
+    fun `single video with a sidecar stays a single video`() {
+        assertTrue(handler.onDrop(files("01.srt", "01.mkv")))
+        assertEquals(listOf(Path("/videos/01.mkv")), played)
     }
 
     @Test

@@ -273,7 +273,7 @@ class LoadMediaOnSelectExtensionTest : AbstractPlayerExtensionTest() {
         file.writeBytes(byteArrayOf(0))
         try {
             state.mediaSelectorFlow.filterNotNull().first().selectTemporarily(DroppedFileMedia.create(file))
-            advanceUntilIdle()
+            state.playerSession.videoLoadingState.first { it is VideoLoadingState.Succeed || it is VideoLoadingState.Failed }
 
             assertIs<VideoLoadingState.Succeed>(state.playerSession.videoLoadingState.value)
             val data = assertIs<AniSystemFileMediaData>(suite.player.mediaData.first())

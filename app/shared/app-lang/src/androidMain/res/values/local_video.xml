@@ -1,0 +1,22 @@
+<resources>
+    <string name="local_video_title">Match local episodes</string>
+    <string name="local_video_drop">Drop to match episodes for this title</string>
+    <string name="local_video_folder">Choose folder</string>
+    <string name="local_video_count">Matched %1$d of %2$d episodes</string>
+    <string name="local_video_manage">Manage</string>
+    <string name="local_video_link">Link folder</string>
+    <string name="local_video_suggest">Found %1$d episodes. Use this folder for future episodes?</string>
+    <string name="local_video_undo">Undo link</string>
+    <string name="local_video_save_error">Could not save the link. Check storage permissions and available space.</string>
+    <string name="local_video_align">Match file %1$d to episode %2$d and adjust the rest</string>
+    <string name="local_video_apply">Use matched files</string>
+    <string name="local_video_auto">Use automatic matching for this episode only</string>
+    <string name="local_video_choose">Choose file</string>
+    <string name="local_video_conflict">%1$d files found. Choose one.</string>
+    <string name="local_video_empty">No readable videos. Check the folder or choose another one.</string>
+    <string name="local_video_hint">Local files take priority on this device. Choose a file to adjust episode numbering.</string>
+    <string name="local_video_missing">No local match</string>
+    <string name="local_video_rescan">Rescan</string>
+    <string name="local_video_reset">Reset manual matches</string>
+    <string name="local_video_unlink">Unlink</string>
+</resources>

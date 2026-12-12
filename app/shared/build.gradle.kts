@@ -52,6 +52,8 @@ kotlin {
     sourceSets.commonMain.dependencies {
         api(projects.utils.platform)
         api(projects.utils.intellijAnnotations)
+        implementation(libs.filekit.dialogs)
+        implementation(libs.filekit.dialogs.compose)
         api(libs.kotlinx.coroutines.core)
         api(libs.kotlinx.serialization.json)
         api(libs.kotlinx.serialization.json.io)

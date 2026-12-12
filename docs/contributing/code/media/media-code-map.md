@@ -98,7 +98,7 @@
 4. `MediaSourceMediaFetcher` 并发调用每个启用实例的 `instance.source.fetch(...)`，
    合并进 `cumulativeResults`。
 5. `DefaultMediaSelector` 对查询到的 `Media` 过滤（先按当前剧集）、排序、选择。
-6. `AutoSelectExtension` 在同一协程里先做本地缓存检查与浏览记忆回放：等本会话的本地缓存源完成，
+6. `AutoSelectExtension` 先处理桌面端关联的本地剧集。未关联时在同一协程里检查本地缓存与浏览记忆：等本会话的本地缓存源完成，
    本集已有可用缓存则跳过回放；否则调用 `ReplayBrowseMemoryUseCase`，按 `ManualBrowseMemoryRepository`
    里该条目的记忆 `browseSubject` 记住的条目、在记住的线路里按位置找目标集，`createMedia` 后 `select`，
    并更新记忆。命中则不进入第 7 步。回放结果 `ReplayResult` 是 `Selected` 或带原因的 `NotFound`。
@@ -114,12 +114,23 @@
 每次选择都带 `SelectTrigger`（`SelectEvent.trigger`），区分自动匹配页、BT 页、手动查找、拖入文件、TV 与启动时 / 失败换源的自动选择。
 整个流程的埋点见 [播放加载流程埋点](../analytics-play-flow.md)。
 
+### 关联本地剧集（桌面端）
+
+播放页「自动匹配」中的本地文件入口、拖入单个文件夹或多个视频都由 `LocalVideoHost` 处理。
+`LocalVideoStore` 按条目在本机保存文件夹或文件列表、集号偏移和手动指定的文件。解除关联只移除记录。
+扫描范围为所选目录及下一层下载目录；只有拖入单个文件时才提示是否关联同目录的其他集。
+
+`AutoSelectExtension` 在缓存和浏览记忆之前读取关联。`LocalEpisodeMatcher` 对整批文件统一判断条目内序号与系列序号，
+`LocalVideoMatches` 再应用手动指定。切集重新扫描，唯一匹配才自动选择；缺集或有多个版本时等待用户处理。
+「仅本集使用自动匹配」不会清除关联。房间内各设备独立选源，不向房间发送路径。
+关联文件和单次拖入共用 `DroppedFileMedia` 与 `LocalFileMediaResolver`，后者在桌面端查找同名外挂字幕。
+
 ### 播放拖入的本地文件（桌面端）
 
-在播放页将本地视频文件拖入窗口，可以不经过数据源选择，直接在当前剧集播放该文件：
+在播放页将单个本地视频文件拖入窗口，可以不经过数据源选择，直接在当前剧集播放该文件：
 
 1. `EpisodeVideoDropHandler`（`app/shared/src/commonMain/.../ui/subject/episode/`）是播放页的
-   `WindowDropHandler`，由 `EpisodeScreenContent` 通过 `WindowDropHandlerEffect` 注册到主窗口的
+   `WindowDropHandler`，由 `LocalVideoHost` 通过 `WindowDropHandlerEffect` 注册到主窗口的
    `WindowDropHost`，只在播放页处于组合中时生效。
 2. 松手后 `EpisodeViewModel.playDroppedFile` 用 `DroppedFileMedia.create(...)` 构造一个
    `download = ResourceLocation.LocalFile` 的 `Media`，并调用 `MediaSelector.selectTemporarily(...)`。

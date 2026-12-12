@@ -12,8 +12,12 @@ package me.him188.ani.app.domain.player.extension
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.io.IOException
 import me.him188.ani.app.data.models.episode.EpisodeInfo
 import me.him188.ani.app.domain.episode.EpisodeSession
+import me.him188.ani.app.domain.episode.SubjectEpisodeInfoBundle
+import me.him188.ani.app.domain.media.LocalVideoMatches
+import me.him188.ani.app.domain.media.LocalVideoStore
 import me.him188.ani.app.domain.media.fetch.MediaFetchSession
 import me.him188.ani.app.domain.media.fetch.awaitCompletedResults
 import me.him188.ani.app.domain.media.selector.MaybeExcludedMedia
@@ -41,7 +45,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 
 /**
- * 自动选择数据源. 切集时按「本地缓存 → 浏览记忆回放 → 自动选择」的顺序在同一协程内串行决定,
+ * 自动选择数据源. 切集时按「关联文件 → 本地缓存 → 浏览记忆回放 → 自动选择」的顺序在同一协程内串行决定,
  * 回放未命中才启动自动选择, 因此两者不会互相覆盖.
  *
  * 本任务挂在 session 的 sessionScope 下, 未捕获的异常会包成 ExtensionException 并终止任务, 之后本集及每次 bundle 重建都失去自动选择;
@@ -55,7 +59,10 @@ import kotlin.time.TimeMark
  */
 class AutoSelectExtension(
     private val context: PlayerExtensionContext,
-    koin: Koin
+    koin: Koin,
+    private val findLocalVideos: suspend (SubjectEpisodeInfoBundle) -> LocalVideoMatches? = { info ->
+        LocalVideoStore.load(info.subjectId)?.let { LocalVideoMatches.scan(it, info) }
+    },
 ) : PlayerExtension("AutoSelect") {
     private val mediaSelectorAutoSelectUseCase: MediaSelectorAutoSelectUseCase by koin.inject()
     private val replayBrowseMemory: ReplayBrowseMemoryUseCase by koin.inject()
@@ -73,7 +80,22 @@ class AutoSelectExtension(
                 try {
                     // fetchSelect 由 infoBundleFlow 派生, 拿到非空 bundle 时 replayCache 已有对应的 infoBundle.
                     // infoBundleFlow 首值 null, 网络错误后也会回到 null; 用 replayCache 而不是 filterNotNull().first(), 否则会连自动选择一起挂住.
-                    val episodeInfo = episodeSession.infoBundleFlow.replayCache.lastOrNull()?.episodeInfo
+                    val info = episodeSession.infoBundleFlow.replayCache.lastOrNull()
+                    val matches = try {
+                        info?.let { findLocalVideos(it) }
+                    } catch (_: IOException) {
+                        logger.warn { "Unable to read local video binding" }
+                        null
+                    }
+                    if (matches != null) {
+                        val media = matches.media(episodeSession.episodeId)
+                        // 扫描期间可能已手动选源；只提交到尚未选中的选择器。缺集等待用户明确放行。
+                        val selected = media?.let { fetchSelect.mediaSelector.selectAutomatically(it, null) }
+                        fetchSelect.localVideos.compareAndSet(null, matches)
+                        report.onLocalVideo(selected, media == null)
+                        return@collectLatest
+                    }
+                    val episodeInfo = info?.episodeInfo
                     if (episodeInfo == null) {
                         report.replaySkipped = true
                     }
@@ -183,6 +205,15 @@ class AutoSelectExtension(
                     put("reason", "cancelled")
                 }
             }
+        }
+
+        fun onLocalVideo(selected: Media?, missing: Boolean) = record {
+            put("method", "local_file")
+            put("outcome", when {
+                missing -> "skipped"
+                selected == null -> "preempted_by_user"
+                else -> "selected"
+            })
         }
 
         fun onBrowseMemorySelected(media: Media?) {

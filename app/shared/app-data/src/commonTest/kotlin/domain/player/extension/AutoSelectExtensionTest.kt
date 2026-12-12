@@ -32,6 +32,9 @@ import me.him188.ani.app.domain.episode.CreateMediaFetchSelectBundleFlowUseCase
 import me.him188.ani.app.domain.episode.EpisodeFetchSelectPlayState
 import me.him188.ani.app.domain.episode.EpisodePlayerTestSuite
 import me.him188.ani.app.domain.episode.MediaFetchSelectBundle
+import me.him188.ani.app.domain.episode.SubjectEpisodeInfoBundle
+import me.him188.ani.app.domain.media.LocalVideoBinding
+import me.him188.ani.app.domain.media.LocalVideoMatches
 import me.him188.ani.app.domain.episode.UnsafeEpisodeSessionApi
 import me.him188.ani.app.domain.episode.mediaFetchSessionFlow
 import me.him188.ani.app.domain.episode.mediaSelectorFlow
@@ -52,6 +55,7 @@ import me.him188.ani.app.domain.settings.GetMediaSelectorSettingsFlowUseCase
 import me.him188.ani.datasources.api.CachedMedia
 import me.him188.ani.datasources.api.Media
 import me.him188.ani.datasources.api.source.MediaSourceKind
+import me.him188.ani.datasources.api.topic.ResourceLocation
 import me.him188.ani.utils.coroutines.childScope
 import org.openani.mediamp.source.UriMediaData
 import kotlin.contracts.InvocationKind
@@ -87,6 +91,7 @@ class AutoSelectExtensionTest : AbstractPlayerExtensionTest() {
     )
 
     private fun TestScope.createCase(
+        local: suspend (SubjectEpisodeInfoBundle) -> LocalVideoMatches? = { null },
         config: (scope: CoroutineScope, suite: EpisodePlayerTestSuite) -> Unit = { _, _ -> },
     ): Context {
         contract {
@@ -140,12 +145,41 @@ class AutoSelectExtensionTest : AbstractPlayerExtensionTest() {
 
         val state = suite.createState(
             listOf(
-                AutoSelectExtension,
+                EpisodePlayerExtensionFactory { context, koin -> AutoSelectExtension(context, koin, local) },
             ),
         )
         state.onUIReady()
         advanceUntilIdle()
         return Context(testScope, suite, state)
+    }
+
+    @Test
+    fun `linked file takes priority on each new episode`() = runTest {
+        val (scope, _, state) = createCase(local = { info ->
+            val path = "episode-${info.episodeId}.mkv"
+            val binding = LocalVideoBinding(files = listOf(path), overrides = mapOf(info.episodeId to path))
+            LocalVideoMatches(binding, listOf(info.episodeInfo), binding.files)
+        })
+        for (id in listOf(initialEpisodeId, initialEpisodeId + 1)) {
+            if (id != initialEpisodeId) state.switchEpisode(id)
+            val selection = state.mediaSelectorFlow.filterNotNull().first().selected.filterNotNull().first()
+            val file = assertIs<ResourceLocation.LocalFile>(selection.download)
+            assertEquals("episode-$id.mkv", file.filePath.substringAfterLast('/').substringAfterLast('\\'))
+        }
+        assertEquals(0, autoSelectCalls)
+        scope.cancel()
+    }
+
+    @Test
+    fun `missing linked episode waits instead of falling back to the web`() = runTest {
+        val (scope, _, state) = createCase(local = { info ->
+            LocalVideoMatches(LocalVideoBinding(folder = "season"), listOf(info.episodeInfo), emptyList())
+        })
+        val bundle = state.episodeSessionFlow.value.fetchSelectFlow.filterNotNull().first()
+        assertEquals(0, bundle.localVideos.value?.count)
+        assertNull(bundle.mediaSelector.selected.value)
+        assertEquals(0, autoSelectCalls)
+        scope.cancel()
     }
 
     @Test

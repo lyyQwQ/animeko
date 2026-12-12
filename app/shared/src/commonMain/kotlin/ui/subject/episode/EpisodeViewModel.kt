@@ -115,6 +115,7 @@ import me.him188.ani.app.domain.mediasource.GetPreferredWebMediaSourceUseCase
 import me.him188.ani.app.domain.mediasource.instance.GetMediaSourceInstancesUseCase
 import me.him188.ani.app.domain.mediasource.web.captcha.WebSessionManager
 import me.him188.ani.app.domain.player.CacheProgressProvider
+import me.him188.ani.app.domain.media.selector.MediaSelectorAutoSelectUseCase
 import me.him188.ani.app.domain.media.selector.SelectTrigger
 import me.him188.ani.app.domain.player.analytics.PlayFlowEpisode
 import me.him188.ani.app.domain.player.analytics.PlayFlowRecorder
@@ -454,6 +455,9 @@ open class EpisodeViewModel(
     protected val currentPlayFlowEpisode: PlayFlowEpisode? get() = fetchPlayState.episodeSessionFlow.value.playFlowEpisode
 
     val mediaResolver: MediaResolver get() = fetchPlayState.playerSession.mediaResolver
+
+    internal val localVideoSessions get() = fetchPlayState.episodeSessionFlow
+    internal val selectForThisEpisode: MediaSelectorAutoSelectUseCase by inject()
 
     /**
      * 选择器模式, 会话内保持; null = 尚未锁存, 宿主用 `vm.mediaSelectorMode ?: page.initialMediaSelectorMode`.
@@ -1375,7 +1379,7 @@ open class EpisodeViewModel(
                 }
                 .first()
                 ?: return@launchInBackground
-            logger.info { "Playing dropped file: $file" }
+            logger.info { "Playing dropped video" }
             mediaSelector.selectTemporarily(DroppedFileMedia.create(file), SelectTrigger.DROPPED_FILE)
         }
     }

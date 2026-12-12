@@ -150,6 +150,7 @@ import me.him188.ani.app.ui.subject.details.SubjectDetailsScreen
 import me.him188.ani.app.ui.subject.details.state.SubjectDetailsStateLoader
 import me.him188.ani.app.ui.subject.details.state.createTestSubjectDetailsLoader
 import me.him188.ani.app.ui.subject.episode.EpisodePageLoadError
+import me.him188.ani.app.ui.subject.episode.LocalVideoSourceRow
 import me.him188.ani.app.ui.subject.episode.details.components.DanmakuMatchInfoGrid
 import me.him188.ani.app.ui.subject.episode.details.components.DanmakuSourceCard
 import me.him188.ani.app.ui.subject.episode.details.components.FavoriteIconButton
@@ -606,6 +607,7 @@ fun EpisodeDetails(
                     when (mediaSelectorMode) {
                         MediaSelectorMode.AUTO -> {
                             topBar()
+                            LocalVideoSourceRow(closeSelector)
                             AutoMatchPage(
                                 mediaSelectorState,
                                 onClickItem = {
@@ -676,6 +678,7 @@ fun EpisodeDetails(
                 when (mediaSelectorMode) {
                     MediaSelectorMode.AUTO -> Column(Modifier.fillMaxWidth()) {
                         topBar()
+                        LocalVideoSourceRow(closeSelector)
                         AutoMatchPage(
                             mediaSelectorState,
                             onClickItem = {
